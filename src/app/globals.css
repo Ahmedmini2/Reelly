@@ -1,0 +1,163 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Allegiance — light (ivory paper) */
+    --background: 39 43% 97%;         /* #FBF8F2 ivory */
+    --foreground: 168 80% 11%;        /* green-800 */
+    --card: 0 0% 100%;
+    --card-foreground: 168 80% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 168 80% 11%;
+    --primary: 168 80% 11%;           /* deep Allegiance green */
+    --primary-foreground: 41 64% 94%; /* cream */
+    --secondary: 46 60% 91%;          /* gold-100 */
+    --secondary-foreground: 168 80% 11%;
+    --muted: 40 30% 94%;
+    --muted-foreground: 168 10% 32%;
+    --accent: 35 35% 62%;             /* gold-500 */
+    --accent-foreground: 168 80% 11%;
+    --destructive: 2 62% 42%;
+    --destructive-foreground: 41 64% 94%;
+    --border: 35 25% 84%;
+    --input: 35 25% 84%;
+    --ring: 35 45% 55%;               /* gold focus ring */
+    --radius: 0.375rem;
+
+    /* brand-specific */
+    --brand-green-900: 168 85% 8%;
+    --brand-green-800: 168 80% 11%;
+    --brand-green-700: 168 60% 18%;
+    --brand-gold-100:  46 60% 91%;
+    --brand-gold-300:  40 45% 78%;
+    --brand-gold-500:  35 35% 62%;
+    --brand-gold-600:  32 32% 52%;
+    --brand-ivory:     39 43% 97%;
+    --brand-cream:     41 64% 94%;
+  }
+
+  .dark {
+    --background: 168 85% 7%;
+    --foreground: 41 64% 94%;
+    --card: 168 80% 10%;
+    --card-foreground: 41 64% 94%;
+    --popover: 168 80% 10%;
+    --popover-foreground: 41 64% 94%;
+    --primary: 35 35% 62%;
+    --primary-foreground: 168 85% 8%;
+    --secondary: 168 60% 18%;
+    --secondary-foreground: 41 64% 94%;
+    --muted: 168 50% 14%;
+    --muted-foreground: 40 20% 72%;
+    --accent: 35 35% 62%;
+    --accent-foreground: 168 85% 8%;
+    --destructive: 2 62% 42%;
+    --destructive-foreground: 41 64% 94%;
+    --border: 168 45% 18%;
+    --input: 168 45% 18%;
+    --ring: 35 45% 55%;
+  }
+
+  * { @apply border-border; }
+
+  html, body {
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@layer components {
+  /* Editorial eyebrow: small, uppercase, tracked, gold */
+  .eyebrow {
+    @apply text-[0.68rem] font-medium uppercase tracking-[0.22em] text-[hsl(var(--brand-gold-600))];
+  }
+
+  /* Editorial page title — Playfair, tight leading */
+  .page-title {
+    font-family: "Playfair Display", ui-serif, Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    @apply text-4xl leading-[1.08] text-foreground;
+  }
+
+  /* Thin gold underline under H1s */
+  .rule-gold {
+    @apply my-4 h-px w-36 border-0;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--brand-gold-500)) 0%,
+      hsl(var(--brand-gold-300)) 70%,
+      transparent 100%
+    );
+  }
+
+  /* Playfair numeric for stat values */
+  .numeric {
+    font-family: "Playfair Display", ui-serif, Georgia, serif;
+    font-weight: 500;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* Allegiance wordmark */
+  .wordmark {
+    font-family: "Playfair Display", ui-serif, Georgia, serif;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  /* Small-caps column label */
+  .col-label {
+    @apply text-[0.68rem] font-medium uppercase tracking-[0.18em] text-muted-foreground;
+  }
+
+  /* Silk green brand background */
+  .bg-silk {
+    background-color: hsl(var(--brand-green-800));
+    background-image:
+      radial-gradient(ellipse at 30% 20%, hsl(var(--brand-green-700) / 0.55) 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 80%, hsl(var(--brand-green-900)) 0%, transparent 60%),
+      linear-gradient(180deg, hsl(var(--brand-green-800)) 0%, hsl(var(--brand-green-900)) 100%);
+  }
+
+  .text-gold { color: hsl(var(--brand-gold-500)); }
+  .text-gold-600 { color: hsl(var(--brand-gold-600)); }
+  .bg-gold { background-color: hsl(var(--brand-gold-500)); }
+  .bg-gold-100 { background-color: hsl(var(--brand-gold-100)); }
+  .border-gold { border-color: hsl(var(--brand-gold-500)); }
+
+  .hairline {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsl(var(--brand-gold-300) / 0.8) 20%,
+      hsl(var(--brand-gold-500) / 0.9) 50%,
+      hsl(var(--brand-gold-300) / 0.8) 80%,
+      transparent 100%
+    );
+    height: 1px;
+  }
+
+  /* Allegiance diamond logo mark */
+  .brand-diamond {
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    margin: 0 0.08em -0.04em 0.08em;
+    background: linear-gradient(
+      135deg,
+      hsl(var(--brand-gold-300)) 0%,
+      hsl(var(--brand-gold-500)) 50%,
+      hsl(var(--brand-gold-600)) 100%
+    );
+    transform: rotate(45deg);
+  }
+}

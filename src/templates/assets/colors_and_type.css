@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Allegiance Real Estate — Colors & Type tokens
+   --------------------------------------------------------------------------
+   Brand palette is drawn directly from the 2026 brand guidelines PDF:
+     • #06342c  Deep forest green (primary ink / brand)
+     • #c2a878  Gold (accent, used sparingly)
+     • #d6c4a5  Warm gold tint
+     • #eee0c0  Cream / light gold (surface, section bg)
+   Typography pair (per client direction):
+     • Playfair Display — display & headings (the brand's distinctive serif
+       matches the custom wordmark in feel)
+     • Google Sans (flex) — running text, UI
+   ========================================================================== */
+
+@import url('./fonts/fonts.css');
+
+:root {
+  /* ---------- BRAND SCALE (raw) ---------- */
+  --al-green-900: #031a16;   /* deepest ink, near-black green */
+  --al-green-800: #06342c;   /* ★ primary brand green */
+  --al-green-700: #0c4e41;
+  --al-green-600: #1a6557;
+  --al-green-500: #3a8577;
+  --al-green-400: #6da89c;
+  --al-green-300: #a7c7bf;
+  --al-green-200: #d4e3de;
+  --al-green-100: #ecf2f0;
+  --al-green-050: #f6f9f7;
+
+  --al-gold-900: #6a5a3a;
+  --al-gold-800: #8a7550;
+  --al-gold-700: #a89066;
+  --al-gold-600: #c2a878;   /* ★ gold */
+  --al-gold-500: #d6c4a5;   /* ★ warm tint */
+  --al-gold-400: #e4d5b6;
+  --al-gold-300: #eee0c0;   /* ★ cream */
+  --al-gold-200: #f4ead4;
+  --al-gold-100: #faf4e6;
+  --al-gold-050: #fdfaf2;
+
+  --al-ivory:    #f8f4ec;   /* paper */
+  --al-bone:     #efe9dc;   /* section bg */
+  --al-white:    #ffffff;
+  --al-ink:      #0d1411;   /* body copy */
+  --al-mute:     #5a6560;   /* secondary copy */
+  --al-rule:     #e3dccd;   /* hairlines on ivory */
+  --al-rule-dk:  #1a4a40;   /* hairlines on green */
+
+  /* ---------- SEMANTIC ---------- */
+  --bg:          var(--al-ivory);
+  --bg-elevated: var(--al-white);
+  --bg-section:  var(--al-bone);
+  --bg-inverse:  var(--al-green-800);
+
+  --fg:          var(--al-green-900);
+  --fg-1:        var(--al-green-900);   /* headings */
+  --fg-2:        var(--al-ink);         /* body */
+  --fg-3:        var(--al-mute);        /* secondary */
+  --fg-on-dark:  var(--al-gold-300);    /* cream on green */
+  --fg-on-gold:  var(--al-green-800);
+
+  --accent:      var(--al-gold-600);
+  --accent-soft: var(--al-gold-300);
+  --accent-deep: var(--al-gold-800);
+
+  --brand:       var(--al-green-800);
+  --brand-deep:  var(--al-green-900);
+
+  --rule:        var(--al-rule);
+  --rule-strong: color-mix(in srgb, var(--al-green-800) 30%, transparent);
+
+  --focus-ring:  color-mix(in srgb, var(--al-gold-600) 65%, transparent);
+
+  /* status (muted, brand-aligned) */
+  --ok:          #2f6a4e;
+  --warn:        #a87b2b;
+  --danger:      #8c2f2a;
+
+  /* ---------- TYPE FAMILIES ---------- */
+  --font-display: 'Playfair Display', 'Butler', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans:    'Google Sans', 'Google Sans Flex', 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* ---------- TYPE SCALE (fluid) ---------- */
+  --fs-display:  clamp(3.5rem, 6vw + 1rem, 6.5rem);   /* 56–104 */
+  --fs-h1:       clamp(2.5rem, 3.2vw + 1rem, 4rem);   /* 40–64 */
+  --fs-h2:       clamp(2rem, 2.2vw + 1rem, 3rem);     /* 32–48 */
+  --fs-h3:       clamp(1.5rem, 1.2vw + 1rem, 2rem);   /* 24–32 */
+  --fs-h4:       1.25rem;   /* 20 */
+  --fs-eyebrow:  0.75rem;   /* 12, tracked */
+  --fs-body:     1rem;      /* 16 */
+  --fs-body-lg:  1.125rem;  /* 18 */
+  --fs-small:    0.875rem;  /* 14 */
+  --fs-tiny:     0.75rem;   /* 12 */
+
+  --lh-tight:    1.05;
+  --lh-snug:     1.2;
+  --lh-body:     1.55;
+  --lh-loose:    1.7;
+
+  --tr-tight:    -0.02em;
+  --tr-normal:   0;
+  --tr-wide:     0.08em;
+  --tr-wider:    0.18em;      /* eyebrows / all-caps */
+  --tr-widest:   0.32em;      /* logo tagline feel */
+
+  /* ---------- SPACING ---------- */
+  --sp-0:  0;
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  24px;
+  --sp-6:  32px;
+  --sp-7:  48px;
+  --sp-8:  64px;
+  --sp-9:  96px;
+  --sp-10: 128px;
+
+  /* ---------- RADII ---------- */
+  --r-0: 0;
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-3: 8px;
+  --r-4: 12px;
+  --r-pill: 999px;
+
+  /* ---------- SHADOW / ELEVATION ---------- */
+  --shadow-1: 0 1px 2px rgba(6, 52, 44, 0.06), 0 1px 1px rgba(6, 52, 44, 0.04);
+  --shadow-2: 0 6px 18px rgba(6, 52, 44, 0.08), 0 2px 4px rgba(6, 52, 44, 0.04);
+  --shadow-3: 0 24px 48px rgba(6, 52, 44, 0.12), 0 4px 8px rgba(6, 52, 44, 0.06);
+  --shadow-gold: 0 10px 30px rgba(194, 168, 120, 0.25);
+
+  /* ---------- MOTION ---------- */
+  --ease-out:    cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast:    160ms;
+  --dur-med:     280ms;
+  --dur-slow:    520ms;
+
+  /* ---------- LAYOUT ---------- */
+  --container:   1280px;
+  --container-narrow: 960px;
+  --gutter:      clamp(20px, 4vw, 48px);
+}
+
+/* ==========================================================================
+   SEMANTIC TYPE CLASSES
+   Use these instead of re-declaring font/size per component.
+   ========================================================================== */
+
+.al-eyebrow {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--fs-eyebrow);
+  letter-spacing: var(--tr-wider);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.al-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-display);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tr-tight);
+  color: var(--fg-1);
+}
+
+.al-h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-h1);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tr-tight);
+  color: var(--fg-1);
+}
+
+.al-h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tr-tight);
+  color: var(--fg-1);
+}
+
+.al-h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-h3);
+  line-height: var(--lh-snug);
+  color: var(--fg-1);
+}
+
+.al-h4 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: var(--fs-h4);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tr-normal);
+  color: var(--fg-1);
+}
+
+.al-lede {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--fs-body-lg);
+  line-height: var(--lh-loose);
+  color: var(--fg-2);
+}
+
+.al-body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--fg-2);
+}
+
+.al-small {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--fs-small);
+  line-height: var(--lh-body);
+  color: var(--fg-3);
+}
+
+.al-caps {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--fs-small);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-wider);
+  color: var(--fg-2);
+}
+
+.al-tagline {
+  /* the "GLOBAL INVESTMENT ADVISORY" lockup style */
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--fs-small);
+  text-transform: uppercase;
+  letter-spacing: var(--tr-widest);
+  color: var(--fg-1);
+}
+
+/* Default body styling if you opt-in */
+.al-root {
+  background: var(--bg);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+.al-root h1, .al-root h2, .al-root h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: var(--tr-tight);
+  color: var(--fg-1);
+}
+.al-root h1 { font-size: var(--fs-h1); line-height: var(--lh-tight); }
+.al-root h2 { font-size: var(--fs-h2); line-height: var(--lh-snug); }
+.al-root h3 { font-size: var(--fs-h3); line-height: var(--lh-snug); }
+.al-root p  { max-width: 62ch; }
+.al-root a  { color: var(--fg-1); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }

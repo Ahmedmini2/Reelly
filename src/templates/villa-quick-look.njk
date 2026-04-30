@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ project.name }} — Property Quick Look</title>
+
+{# Design tokens are inlined at render time so we don't need an HTTP server reachable
+   from headless Chromium. The runtime injects the colors_and_type.css contents inside
+   <style> via the inline_css block below. #}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600;700&display=swap">
+
+<style>
+{{ inline_css | safe }}
+</style>
+
+<style>
+  /* ---------- page setup ---------- */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  :root {
+    --paper-w: 210mm;
+    --paper-h: 297mm;
+    --pad-x: 16mm;
+    --pad-y: 14mm;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #3a3a3a;
+    font-family: var(--font-body, 'Google Sans', system-ui, sans-serif);
+    color: var(--fg-2);
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+  }
+
+  .page {
+    width: var(--paper-w);
+    height: var(--paper-h);
+    background: var(--al-ivory);
+    color: var(--fg-1);
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    page-break-after: always;
+    break-after: page;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  @media print {
+    html, body { background: white; }
+  }
+
+  /* ---------- common primitives ---------- */
+  .eyebrow {
+    font-family: var(--font-body, 'Google Sans', sans-serif);
+    font-weight: 500;
+    font-size: 9pt;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--al-green-800);
+  }
+  .rule {
+    height: 1px;
+    background: var(--al-rule);
+    border: 0;
+    margin: 0;
+  }
+  .rule-gold { background: var(--al-gold-600); height: 1px; }
+
+  .serif { font-family: var(--font-display); }
+  .muted { color: var(--fg-3); }
+
+  /* =============================================================
+     PAGE 1 — Summary
+     ============================================================= */
+  .p1 {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: var(--pad-y) var(--pad-x);
+  }
+
+  .p1-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10mm;
+  }
+  .p1-head img.logo {
+    height: 34px;
+    width: auto;
+    object-fit: contain;
+  }
+  .p1-head .head-meta {
+    text-align: right;
+    font-size: 8.5pt;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--al-green-800);
+    line-height: 1.6;
+  }
+  .p1-head .head-meta .thin {
+    color: var(--fg-3);
+    letter-spacing: 0.22em;
+  }
+
+  /* HERO */
+  .p1-hero {
+    position: relative;
+    height: 95mm;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--al-bone);
+  }
+  .p1-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .p1-hero .grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(6,52,44,0.82) 0%, rgba(6,52,44,0.35) 38%, rgba(6,52,44,0) 62%);
+  }
+  .p1-hero .hero-text {
+    position: absolute;
+    left: 10mm; right: 10mm; bottom: 9mm;
+    color: var(--al-gold-300);
+  }
+  .p1-hero .hero-eyebrow {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 9pt;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--al-gold-500);
+    margin-bottom: 6mm;
+  }
+  .p1-hero h1 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 36pt;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    margin: 0;
+    color: var(--al-ivory);
+  }
+  .p1-hero .sub {
+    margin-top: 4mm;
+    font-family: var(--font-body);
+    font-size: 10.5pt;
+    color: var(--al-gold-300);
+    letter-spacing: 0.04em;
+  }
+
+  /* META GRID */
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--al-rule);
+    border-bottom: 1px solid var(--al-rule);
+    margin-top: 9mm;
+  }
+  .meta-cell {
+    padding: 7mm 4mm 7mm 0;
+    border-left: 1px solid var(--al-rule);
+  }
+  .meta-cell:first-child { border-left: 0; padding-left: 0; }
+  .meta-cell:not(:first-child) { padding-left: 6mm; }
+  .meta-label {
+    font-family: var(--font-body);
+    font-size: 7.5pt;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+    margin-bottom: 3mm;
+  }
+  .meta-value {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 22pt;
+    color: var(--al-green-800);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  /* Text values (Property Types, Handover) need a smaller size so multi-word
+     strings like "Apartment · Penthouse" don't overflow the column. */
+  .meta-value.meta-value-text {
+    font-size: 14pt;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+  }
+  .meta-unit {
+    font-family: var(--font-body);
+    font-size: 9pt;
+    color: var(--fg-3);
+    margin-left: 4px;
+    font-weight: 400;
+  }
+
+  /* FEATURES + PRICE */
+  .p1-body {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 12mm;
+    margin-top: 9mm;
+  }
+  .features h3,
+  .price-block h3 {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 8.5pt;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--al-green-800);
+    margin: 0 0 5mm;
+  }
+  .features ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 8mm;
+    row-gap: 1mm;
+  }
+  .features li {
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    line-height: 1.55;
+    color: var(--fg-2);
+  }
+  .features li::before {
+    content: '◆';
+    color: var(--al-gold-600);
+    font-size: 6pt;
+    margin-right: 6px;
+    position: relative;
+    top: -2px;
+  }
+  .features .empty,
+  .price-block .empty {
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    color: var(--fg-3);
+    font-style: italic;
+  }
+
+  /* Standalone payment plan column (ivory side, opposite the dark price card) */
+  .payment-block-light h3 {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 8.5pt;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--al-green-800);
+    margin: 0 0 5mm;
+  }
+  .payment-block-light .plan-line-light {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 3mm 0;
+    border-bottom: 1px solid var(--al-rule);
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    color: var(--fg-2);
+  }
+  .payment-block-light .plan-line-light:last-of-type {
+    border-bottom: 0;
+  }
+  .payment-block-light .plan-line-light .stage {
+    color: var(--fg-2);
+    letter-spacing: 0.04em;
+  }
+  .payment-block-light .plan-line-light .pct {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 16pt;
+    color: var(--al-green-800);
+    letter-spacing: -0.005em;
+  }
+  .payment-block-light .indicative {
+    margin-top: 4mm;
+    font-family: var(--font-body);
+    font-size: 7.5pt;
+    color: var(--fg-3);
+    letter-spacing: 0.04em;
+    font-style: italic;
+  }
+  .payment-block-light .empty {
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    color: var(--fg-3);
+    font-style: italic;
+  }
+
+  /* Amenities section on page 2 — fills the empty space between gallery and floor plan */
+  .amenities-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 10mm;
+    row-gap: 1mm;
+    margin-top: 1mm;
+    margin-bottom: 4mm;
+  }
+  .amenities-grid .amenity {
+    font-family: var(--font-body);
+    font-size: 9pt;
+    line-height: 1.5;
+    color: var(--fg-2);
+    padding: 0.5mm 0;
+  }
+  .amenities-grid .amenity::before {
+    content: '◆';
+    color: var(--al-gold-600);
+    font-size: 6pt;
+    margin-right: 6px;
+    position: relative;
+    top: -2px;
+  }
+  .amenities-empty {
+    font-family: var(--font-body);
+    font-size: 9pt;
+    color: var(--fg-3);
+    font-style: italic;
+    margin-bottom: 4mm;
+  }
+
+  /* PRICE card */
+  .price-block {
+    background: var(--al-green-800);
+    color: var(--al-gold-300);
+    padding: 8mm 7mm 8mm;
+    position: relative;
+  }
+  .price-block h3 {
+    color: var(--al-gold-500);
+    margin-bottom: 7mm;
+  }
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 4mm 0;
+    border-bottom: 1px solid rgba(212,227,222,0.15);
+  }
+  .price-row:last-of-type { border-bottom: 0; }
+  .price-row .label {
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--al-gold-500);
+  }
+  .price-row .amount {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 20pt;
+    color: var(--al-ivory);
+    letter-spacing: -0.01em;
+  }
+  .price-row .currency {
+    font-family: var(--font-body);
+    font-size: 10pt;
+    letter-spacing: 0.12em;
+    color: var(--al-gold-500);
+    margin-right: 4px;
+    font-weight: 400;
+  }
+
+  .payment-plan {
+    margin-top: 6mm;
+    padding-top: 5mm;
+    border-top: 1px solid rgba(212,227,222,0.15);
+  }
+  .payment-plan .plan-title {
+    font-family: var(--font-body);
+    font-size: 8pt;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--al-gold-500);
+    margin-bottom: 4mm;
+  }
+  .payment-plan .plan-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 2mm 0;
+    font-family: var(--font-body);
+    font-size: 9.5pt;
+    color: var(--al-ivory);
+  }
+  .payment-plan .plan-line .stage {
+    color: var(--al-gold-300);
+    letter-spacing: 0.04em;
+  }
+  .payment-plan .plan-line .pct {
+    color: var(--al-ivory);
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 12pt;
+  }
+
+  /* FOOTER */
+  .p1-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8mm;
+    margin-top: 8mm;
+    border-top: 1px solid var(--al-rule);
+    font-family: var(--font-body);
+    font-size: 8pt;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .p1-foot .lf { color: var(--al-green-800); }
+  .p1-foot .pg { color: var(--al-gold-800); }
+
+  /* =============================================================
+     PAGE 2 — Gallery + Floor plan
+     ============================================================= */
+  .p2 {
+    padding: var(--pad-y) var(--pad-x);
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 0;
+  }
+  .p2-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10mm;
+  }
+  .p2-head img.logo {
+    height: 34px;
+    width: auto;
+    object-fit: contain;
+  }
+  .p2-head .head-meta {
+    text-align: right;
+    font-size: 8.5pt;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--al-green-800);
+    line-height: 1.6;
+  }
+  .p2-head .head-meta .thin {
+    color: var(--fg-3);
+    letter-spacing: 0.22em;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8mm;
+    margin: 8mm 0 5mm;
+  }
+  .section-title .num {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--al-gold-600);
+    font-size: 14pt;
+    font-weight: 400;
+  }
+  .section-title .ttl {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 16pt;
+    color: var(--al-green-800);
+    letter-spacing: -0.01em;
+  }
+  .section-title .hint {
+    flex: 1;
+    height: 1px;
+    background: var(--al-rule);
+    margin-bottom: 4px;
+  }
+
+  /* gallery 3 x 2 */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 43mm;
+    gap: 4mm;
+  }
+  .shot {
+    position: relative;
+    overflow: hidden;
+    background: var(--al-bone);
+  }
+  .shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .shot .cap {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 3mm 4mm;
+    background: linear-gradient(to top, rgba(6,52,44,0.85), rgba(6,52,44,0));
+    color: var(--al-gold-300);
+  }
+  .shot .cap .n {
+    font-family: var(--font-body);
+    font-size: 7pt;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--al-gold-500);
+    display: block;
+    margin-bottom: 1mm;
+  }
+  .shot .cap .t {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 12pt;
+    color: var(--al-ivory);
+    letter-spacing: -0.005em;
+    line-height: 1;
+  }
+
+  /* floor plans 2-up */
+  .floor-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+    margin-top: 4mm;
+  }
+  .floor {
+    border: 1px solid var(--al-rule);
+    background: #fff;
+    padding: 5mm 5mm 4mm;
+    display: flex;
+    flex-direction: column;
+  }
+  .floor .fhd {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 3mm;
+  }
+  .floor .fhd .lab {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 11pt;
+    color: var(--al-green-800);
+  }
+  .floor .fhd .lv {
+    font-family: var(--font-body);
+    font-size: 7pt;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .floor .img {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .floor .img img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: contrast(1.05);
+  }
+
+  .p2-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 5mm;
+    margin-top: 6mm;
+    border-top: 1px solid var(--al-rule);
+    font-family: var(--font-body);
+    font-size: 8pt;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .p2-foot .lf { color: var(--al-green-800); text-transform: lowercase; letter-spacing: 0.14em; }
+  .p2-foot .ctc { color: var(--al-green-800); letter-spacing: 0.14em; }
+
+  /* placeholder when an image slot has no media */
+  .img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--fg-3);
+    font-family: var(--font-body);
+    font-size: 8pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    background: var(--al-bone);
+  }
+</style>
+</head>
+<body>
+<div class="stack">
+
+  <!-- ===================== PAGE 1 ===================== -->
+  <section class="page p1">
+
+    <header class="p1-head">
+      <img class="logo" src="{{ logo_green }}" alt="Allegiance">
+      <div class="head-meta">
+        <div>Property Quick Look <span class="thin">&nbsp;/&nbsp; 01</span></div>
+        {% if project.reference_code %}<div class="thin">Reference · {{ project.reference_code }}</div>{% endif %}
+      </div>
+    </header>
+
+    <div class="p1-hero">
+      {% if project.hero_image_url %}
+        <img src="{{ project.hero_image_url }}" alt="{{ project.hero_image_alt or project.name }}">
+      {% else %}
+        <div class="img-placeholder">No hero image</div>
+      {% endif %}
+      <div class="grad"></div>
+      <div class="hero-text">
+        {% if project.hero_eyebrow %}
+          <div class="hero-eyebrow"><span>◆</span>&nbsp;&nbsp;{{ project.hero_eyebrow }}</div>
+        {% endif %}
+        <h1>{{ project.name }}</h1>
+        {% if project.subtitle %}
+          <div class="sub">{{ project.subtitle | safe }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# META — render all 4 cells; missing values show "—" rather than disappearing #}
+    <div class="meta-grid">
+      <div class="meta-cell">
+        <div class="meta-label">Bedrooms</div>
+        <div class="meta-value">{{ project.bedrooms or "—" }}</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">Property Types</div>
+        <div class="meta-value meta-value-text">{{ project.property_types or "—" }}</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">Handover</div>
+        <div class="meta-value meta-value-text">{{ project.handover or "—" }}</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">Built-up Area</div>
+        <div class="meta-value">
+          {% if project.builtup_sqft %}{{ project.builtup_sqft }}<span class="meta-unit">sq ft</span>{% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="p1-body">
+      <div class="payment-block-light">
+        <h3><span style="color:var(--al-gold-600)">◆</span>&nbsp;&nbsp;Payment Plan</h3>
+        {% if project.payment_plan and project.payment_plan.length > 0 %}
+          {% for stage in project.payment_plan %}
+          <div class="plan-line-light">
+            <span class="stage">{{ stage.stage }}</span>
+            <span class="pct">{{ stage.pct }}</span>
+          </div>
+          {% endfor %}
+          <div class="indicative">Indicative · subject to negotiation.</div>
+        {% else %}
+          <div class="empty">Payment plan not yet curated for this project.</div>
+        {% endif %}
+      </div>
+
+      <aside class="price-block">
+        <h3>Pricing</h3>
+        {% if project.price_rows and project.price_rows.length > 0 %}
+          {% for row in project.price_rows %}
+          <div class="price-row">
+            <div class="label">{{ row.label | safe }}</div>
+            <div class="amount"><span class="currency">{{ row.currency }}</span>{{ row.amount }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty" style="color: var(--al-gold-500);">Price on request.</div>
+        {% endif %}
+      </aside>
+    </div>
+
+    <footer class="p1-foot">
+      <span class="lf">Global Investment Advisory</span>
+      <span class="pg">Page 01 &nbsp;/&nbsp; {% if project.total_pages and project.total_pages >= 10 %}{{ project.total_pages }}{% else %}0{{ project.total_pages or 2 }}{% endif %}</span>
+    </footer>
+  </section>
+
+  <!-- ===================== PAGE 2 ===================== -->
+  <section class="page p2">
+
+    <header class="p2-head">
+      <img class="logo" src="{{ logo_green }}" alt="Allegiance">
+      <div class="head-meta">
+        <div>Property Quick Look <span class="thin">&nbsp;/&nbsp; 02</span></div>
+        <div class="thin">Gallery · Amenities</div>
+      </div>
+    </header>
+
+    <div class="section-title">
+      <span class="num">I.</span>
+      <span class="ttl">Gallery</span>
+      <span class="hint"></span>
+    </div>
+
+    <div class="gallery">
+      {% if project.gallery and project.gallery.length > 0 %}
+        {% for shot in project.gallery %}
+        <div class="shot">
+          <img src="{{ shot.url }}" alt="{{ shot.caption or '' }}">
+          <div class="cap">
+            <span class="n">{% if loop.index < 10 %}0{% endif %}{{ loop.index }}</span>
+            <span class="t">{{ shot.caption or "Image" }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="shot"><div class="img-placeholder">No gallery images</div></div>
+      {% endif %}
+    </div>
+
+    <div class="section-title">
+      <span class="num">II.</span>
+      <span class="ttl">Amenities</span>
+      <span class="hint"></span>
+    </div>
+
+    {% if project.amenities and project.amenities.length > 0 %}
+      <div class="amenities-grid">
+        {% for amenity in project.amenities %}
+        <div class="amenity">{{ amenity }}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="amenities-empty">Amenities not yet curated for this project.</div>
+    {% endif %}
+
+    <footer class="p2-foot">
+      {% if project.unit_layouts and project.unit_layouts.length > 0 %}
+        {# Layouts are on page 3 — page 2 footer just shows the page indicator #}
+        <span class="lf">allegiance.ae</span>
+        <span class="r">Page 02 &nbsp;/&nbsp; {% if project.total_pages and project.total_pages >= 10 %}{{ project.total_pages }}{% else %}0{{ project.total_pages or 2 }}{% endif %}</span>
+      {% else %}
+        {# 2-page mode — page 2 IS the last page, show contact CTA #}
+        <span class="lf">allegiance.ae</span>
+        <span class="r ctc">+971 56 237 7998 &nbsp;·&nbsp; +971 58 827 5087</span>
+      {% endif %}
+    </footer>
+  </section>
+
+  {# ===================== PAGE 3 (only when there are typical layouts) ===================== #}
+  {% if project.unit_layouts and project.unit_layouts.length > 0 %}
+  <section class="page p2 p3">
+
+    <header class="p2-head">
+      <img class="logo" src="{{ logo_green }}" alt="Allegiance">
+      <div class="head-meta">
+        <div>Property Quick Look <span class="thin">&nbsp;/&nbsp; 03</span></div>
+        <div class="thin">Typical Layouts</div>
+      </div>
+    </header>
+
+    <div class="section-title">
+      <span class="num">III.</span>
+      <span class="ttl">Typical Layouts</span>
+      <span class="hint"></span>
+    </div>
+
+    <div class="floor-wrap p3-wrap">
+      {% for plan in project.unit_layouts %}
+      <div class="floor">
+        <div class="fhd">
+          <div class="lab">{{ plan.label }}</div>
+          {% if plan.level %}<div class="lv">{{ plan.level }}</div>{% endif %}
+        </div>
+        <div class="img"><img src="{{ plan.url }}" alt="{{ plan.label }} layout"></div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <footer class="p2-foot">
+      <span class="lf">allegiance.ae</span>
+      <span class="r ctc">+971 56 237 7998 &nbsp;·&nbsp; +971 58 827 5087</span>
+    </footer>
+  </section>
+  {% endif %}
+
+</div>
+</body>
+</html>
