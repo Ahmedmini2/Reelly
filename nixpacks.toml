@@ -16,7 +16,11 @@ aptPkgs = [
   "...",                # keep nixpacks' defaults
   "chromium",           # /usr/bin/chromium
   "fonts-liberation",   # PDF font fallbacks
-  "fonts-noto-color-emoji"
+  "fonts-noto-color-emoji",
+  # System libs Sparticuz's bundled Chromium needs if the autodetect ever
+  # falls through to it (e.g. on a fresh container without /usr/bin/chromium).
+  "libnss3",
+  "libnspr4"
 ]
 
 [variables]
