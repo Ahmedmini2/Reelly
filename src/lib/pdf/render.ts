@@ -66,6 +66,7 @@ async function launchBrowser(): Promise<Browser> {
   // 1. Explicit override always wins.
   const override = process.env.PUPPETEER_EXECUTABLE_PATH;
   if (override) {
+    console.log(`[pdf] launching Chromium via PUPPETEER_EXECUTABLE_PATH: ${override}`);
     return puppeteer.launch({
       executablePath: override,
       headless: true,
@@ -73,32 +74,51 @@ async function launchBrowser(): Promise<Browser> {
     });
   }
 
-  // 2. Linux serverless → Sparticuz.
-  const isServerless = Boolean(
-    process.env.AWS_LAMBDA_FUNCTION_NAME ||
-      process.env.VERCEL ||
-      process.env.NETLIFY ||
-      process.env.AWS_EXECUTION_ENV,
-  );
-  if (isServerless && process.platform === "linux") {
-    const chromiumModule = (await import("@sparticuz/chromium")) as unknown as {
-      default: {
-        args: string[];
-        defaultViewport: { width: number; height: number; deviceScaleFactor: number } | null;
-        executablePath: (path?: string) => Promise<string>;
-        headless: boolean | "shell";
+  // 2. Linux containers (Railway, Render, Fly, Vercel, Lambda, Docker, etc.)
+  //    → @sparticuz/chromium. We try a system browser first so a developer
+  //    on a Linux desktop with Chrome installed gets the native binary, but
+  //    fall back to Sparticuz so a fresh Linux container "just works"
+  //    without anyone provisioning Chromium via the buildpack.
+  if (process.platform === "linux") {
+    const systemBrowser = findSystemBrowser();
+    if (systemBrowser) {
+      console.log(`[pdf] launching Chromium via system browser: ${systemBrowser}`);
+      return puppeteer.launch({
+        executablePath: systemBrowser,
+        headless: true,
+        args: ["--no-sandbox", "--disable-setuid-sandbox"],
+      });
+    }
+    console.log("[pdf] no system browser found on Linux — falling back to @sparticuz/chromium");
+    try {
+      const chromiumModule = (await import("@sparticuz/chromium")) as unknown as {
+        default: {
+          args: string[];
+          defaultViewport: { width: number; height: number; deviceScaleFactor: number } | null;
+          executablePath: (path?: string) => Promise<string>;
+          headless: boolean | "shell";
+        };
       };
-    };
-    const chromium = chromiumModule.default;
-    return puppeteer.launch({
-      args: chromium.args,
-      defaultViewport: chromium.defaultViewport ?? undefined,
-      executablePath: await chromium.executablePath(),
-      headless: chromium.headless as unknown as boolean,
-    });
+      const chromium = chromiumModule.default;
+      const path = await chromium.executablePath();
+      console.log(`[pdf] Sparticuz Chromium resolved at ${path}`);
+      return puppeteer.launch({
+        args: chromium.args,
+        defaultViewport: chromium.defaultViewport ?? undefined,
+        executablePath: path,
+        headless: chromium.headless as unknown as boolean,
+      });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      throw new Error(
+        "PDF generation: no system Chromium and @sparticuz/chromium failed to load. " +
+          "On Railway, add nixpacks.toml with aptPkgs=[chromium] to install /usr/bin/chromium. " +
+          `Underlying error: ${detail}`,
+      );
+    }
   }
 
-  // 3. Local development → autodetect.
+  // 3. Windows / macOS dev → autodetect a system Chrome / Edge.
   const systemBrowser = findSystemBrowser();
   if (!systemBrowser) {
     throw new Error(

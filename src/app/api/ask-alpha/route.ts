@@ -3,13 +3,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAskAlphaAccess } from "@/lib/ask-alpha-access";
 import { env } from "@/lib/env";
+import { generatePropertyVideo } from "@/lib/heygen/generate-property-video";
 import { generatePropertyPdf } from "@/lib/pdf/generate-property-pdf";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
-// PDF generation can take 20–40s on serverless cold start (Chromium boot
-// + Google Fonts + image fetches). Bump above the default 60s.
-export const maxDuration = 120;
+// PDF + video generation can each take 60–90s. The video tool polls HeyGen
+// for up to 85s and then mirrors the file to S3, which can push close to 120s.
+export const maxDuration = 150;
 
 const messageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -22,7 +23,7 @@ const bodySchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
 });
 
-const READ_TOOL_NAMES = new Set([
+export const READ_TOOL_NAMES = new Set([
   "search_projects",
   "get_project",
   "list_units",
@@ -33,9 +34,12 @@ const READ_TOOL_NAMES = new Set([
   // Generates a PDF — produces a side-effect (S3 upload) but doesn't mutate
   // any project data, so read-only Alpha users are allowed to use it.
   "generate_property_pdf",
+  // Same reasoning for video generation. Each call burns HeyGen credit
+  // (~$1–2/min); rate-limit at the application layer if abuse becomes real.
+  "generate_property_video",
 ]);
 
-const SYSTEM_PROMPT = `You are Ask Alpha, the in-house AI assistant for Allegiance's real-estate CMS.
+export const SYSTEM_PROMPT = `You are Ask Alpha, the in-house AI assistant for Allegiance's real-estate CMS.
 
 You help one user (the owner of this workspace) navigate and manage:
 - Projects — read and edit the structured columns on the projects table (name, location, status, sale_status, prices, currency, sizes, completion dates, brand, escrow, service charge, furnishing, descriptions, is_published, etc.) plus the amenities column (jsonb our team curates).
@@ -51,7 +55,8 @@ Rules:
 5. When referencing a unit, asset, or developer, include its numeric id once.
 6. For files / assets: the S3 bucket is private. Every row with status='stored' is openable — render its open_url (/api/assets/{id}/open) as a markdown link. NEVER tell the user "no public URL is available"; the open_url IS the link they should click.
 7. PDFs / brochures: when the user asks for a "PDF", "brochure", "quick look", "property summary", or anything similar, call generate_property_pdf with the project id. NEVER write your own HTML or describe the layout — the tool runs it through the official Allegiance design template. Surface the returned url as a markdown link (e.g. "[Open PDF](url)").
-8. Keep replies compact and scannable. Stay in scope: projects, files, developers, units.`;
+8. Videos / pitches: when the user asks for a "video", "pitch", "clip", or "reel" of a project, FIRST call get_project to load the data, THEN compose an 80–130 word spoken script focused on location, bedrooms, price range, 2–3 standout features, and handover quarter. Script style: confident, second-person ("you'll find…"), short sentences, no markdown, no stage directions, no bullet points — pure spoken prose. THEN call generate_property_video with the project_id and the script. The avatar is automatically the calling user's HeyGen avatar — don't ask the user to pick one. The tool may take 60–90 seconds; if it returns kind=processing, surface the viewer_url so the user can watch the render finish. NEVER retry the same call.
+9. Keep replies compact and scannable. Stay in scope: projects, files, developers, units.`;
 
 const PROJECT_LIST_COLS =
   "id, name, country, region, district, sector, city, status, sale_status, is_published, min_price, max_price, currency, completion_quarter, completion_datetime, completion_date, developer_id, cover_image_url, synced_at";
@@ -62,7 +67,7 @@ const PROJECT_FULL_COLS =
 const UNIT_COLS =
   "id, project_id, unit_number, unit_type, layout_name, layout_type, plan_image_url, bedrooms, bathrooms, floor, size, size_from, size_to, area_unit, price, price_from, price_to, price_per_area, currency, status, reelly_id";
 
-const TOOLS: Anthropic.Tool[] = [
+export const TOOLS: Anthropic.Tool[] = [
   {
     name: "search_projects",
     description:
@@ -200,9 +205,28 @@ const TOOLS: Anthropic.Tool[] = [
       required: ["project_id"],
     },
   },
+  {
+    name: "generate_property_video",
+    description:
+      "Render a 60–90 second talking-head property pitch video for a project, using the calling user's own HeyGen avatar. The avatar is matched automatically against the user's full name in HeyGen — DO NOT ask the user to pick one. You MUST supply a polished spoken script (80–130 words). Submit + S3 mirror takes 60–90s; the response is { kind: 'completed', download_url, viewer_url, … } when ready, or { kind: 'processing', viewer_url, download_url, … } if HeyGen needs more time. Surface viewer_url as a markdown link in either case.",
+    input_schema: {
+      type: "object",
+      properties: {
+        project_id: {
+          type: "number",
+          description: "Numeric project id. If the user named a project but didn't give an id, call search_projects first.",
+        },
+        script: {
+          type: "string",
+          description:
+            "Spoken script the avatar will read. 80–130 words of plain prose, no markdown, no stage directions, no bullet points. Confident second-person voice ('you'll find…'). Cover: location, bedrooms, price range, 2–3 highlight features, handover quarter. Anything outside that range will be rejected by the tool.",
+        },
+      },
+      required: ["project_id", "script"],
+    },
+  },
 ];
 
-type SupabaseClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 type ServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 
 function clamp(n: unknown, fallback: number, min: number, max: number): number {
@@ -274,7 +298,7 @@ function toCard(row: Record<string, unknown>): ProjectCardPayload {
   };
 }
 
-async function hydrateDevelopers(svc: ServiceClient, cards: ProjectCardPayload[]) {
+export async function hydrateDevelopers(svc: ServiceClient, cards: ProjectCardPayload[]) {
   const ids = Array.from(new Set(cards.map((c) => c.developer_id).filter((x): x is number => x != null)));
   if (ids.length === 0) return;
   const { data } = await svc.from("developers").select("id, name, logo_url").in("id", ids);
@@ -288,12 +312,13 @@ async function hydrateDevelopers(svc: ServiceClient, cards: ProjectCardPayload[]
   }
 }
 
-async function runTool(
+export async function runTool(
   name: string,
   input: Record<string, unknown>,
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   svc: ServiceClient,
   cardsOut: Map<number, ProjectCardPayload>,
+  userId: string,
 ): Promise<unknown> {
   switch (name) {
     case "search_projects": {
@@ -571,6 +596,28 @@ async function runTool(
         return { error: err instanceof Error ? err.message : "PDF generation failed" };
       }
     }
+    case "generate_property_video": {
+      const id = Number(input.project_id);
+      if (!Number.isFinite(id)) return { error: "project_id must be a number" };
+      const script = typeof input.script === "string" ? input.script : "";
+      if (script.trim().length === 0) {
+        return { error: "script is required and must be 80–130 words of plain prose" };
+      }
+      try {
+        const result = await generatePropertyVideo(svc, {
+          projectId: id,
+          script,
+          userId,
+        });
+        if (result.kind === "error") return { error: result.error };
+        // Surface the project card next to the video link.
+        const { data: after } = await svc.from("projects").select(PROJECT_LIST_COLS).eq("id", id).maybeSingle();
+        if (after) cardsOut.set(id, toCard(after as Record<string, unknown>));
+        return result;
+      } catch (err) {
+        return { error: err instanceof Error ? err.message : "Video generation failed" };
+      }
+    }
     default:
       return { error: `Unknown tool ${name}` };
   }
@@ -689,9 +736,10 @@ export async function POST(req: Request) {
       const result = await runTool(
         tu.name,
         (tu.input ?? {}) as Record<string, unknown>,
-        supabase,
+        svc,
         svc,
         cardsOut,
+        user.id,
       );
       toolResults.push({
         type: "tool_result",

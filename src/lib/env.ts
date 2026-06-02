@@ -25,4 +25,22 @@ export const env = {
 
   ANTHROPIC_API_KEY: () => required("ANTHROPIC_API_KEY", process.env.ANTHROPIC_API_KEY),
   ANTHROPIC_MODEL: () => process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-6",
+
+  HEYGEN_API_KEY: () => required("HEYGEN_API_KEY", process.env.HEYGEN_API_KEY),
+  HEYGEN_API_BASE: () => process.env.HEYGEN_API_BASE ?? "https://api.heygen.com",
+  HEYGEN_DEFAULT_VOICE_ID: () => process.env.HEYGEN_DEFAULT_VOICE_ID ?? null,
+  HEYGEN_DEFAULT_AVATAR_ID: () => process.env.HEYGEN_DEFAULT_AVATAR_ID ?? null,
+
+  // WhatsApp Cloud API. The webhook reads these directly so they're
+  // required-on-use (not at module load).
+  META_WHATSAPP_PHONE_NUMBER_ID: () =>
+    required("META_WHATSAPP_PHONE_NUMBER_ID", process.env.META_WHATSAPP_PHONE_NUMBER_ID),
+  META_WHATSAPP_ACCESS_TOKEN: () =>
+    required("META_WHATSAPP_ACCESS_TOKEN", process.env.META_WHATSAPP_ACCESS_TOKEN),
+  META_WHATSAPP_APP_SECRET: () =>
+    required("META_WHATSAPP_APP_SECRET", process.env.META_WHATSAPP_APP_SECRET),
+  META_WHATSAPP_VERIFY_TOKEN: () =>
+    required("META_WHATSAPP_VERIFY_TOKEN", process.env.META_WHATSAPP_VERIFY_TOKEN),
+  META_WHATSAPP_API_BASE: () =>
+    process.env.META_WHATSAPP_API_BASE ?? "https://graph.facebook.com/v22.0",
 };

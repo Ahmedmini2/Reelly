@@ -1,0 +1,26 @@
+# Railway / Nixpacks build configuration.
+#
+# We install Chromium as a system package so puppeteer-core finds it at
+# /usr/bin/chromium via our launcher's autodetect (src/lib/pdf/render.ts).
+# This bypasses @sparticuz/chromium entirely on Railway — Sparticuz is a
+# Lambda-specific build and is unreliable on non-Lambda Linux distros.
+#
+# `fonts-liberation` ships the metric-compatible substitutes for Arial /
+# Times that the Quick Look PDF's Google Fonts loader leans on as a
+# fallback while the network fetch is in-flight.
+
+providers = ["node"]
+
+[phases.setup]
+aptPkgs = [
+  "...",                # keep nixpacks' defaults
+  "chromium",           # /usr/bin/chromium
+  "fonts-liberation",   # PDF font fallbacks
+  "fonts-noto-color-emoji"
+]
+
+[variables]
+# Belt-and-braces: tell puppeteer-core exactly where Chromium lives so
+# even if autodetect ever fails, the launcher's "explicit override" path
+# wins.
+PUPPETEER_EXECUTABLE_PATH = "/usr/bin/chromium"
