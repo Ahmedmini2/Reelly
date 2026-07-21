@@ -13,9 +13,26 @@ interface AssetRow {
   status: string;
 }
 
-interface ProjectMeta {
+export interface ProjectMeta {
   name: string;
   developerName: string | null;
+}
+
+/**
+ * Per-source configuration so the same download engine serves both Reelly and
+ * GenieMap. Reelly callers pass nothing and get `reellyAssetSource` — identical
+ * behavior to before this was parameterized.
+ */
+export interface AssetSourceConfig {
+  /** Table holding the asset queue rows. */
+  assetsTable: string;
+  /** S3 key namespace (e.g. "geniemap"). Omit for Reelly. */
+  keyPrefix?: string;
+  /** Build the project_id → {name, developerName} lookup for this source. */
+  loadProjectMeta: (
+    supabase: SupabaseClient,
+    projectIds: number[] | null,
+  ) => Promise<Map<number, ProjectMeta>>;
 }
 
 function extFromUrl(url: string, contentType?: string | null): string {
@@ -108,7 +125,7 @@ async function fetchWithDriveConfirm(url: string): Promise<Response> {
  * Avoids joining `projects.raw` (a huge JSONB blob) during the asset pagination
  * loop, which used to time out Supabase's 60s statement limit.
  */
-async function loadProjectMetaMap(
+export async function loadProjectMetaMap(
   supabase: SupabaseClient,
   projectIds: number[] | null,
 ): Promise<Map<number, ProjectMeta>> {
@@ -179,8 +196,10 @@ async function downloadOne(
   logger: SyncLogger,
   row: AssetRow,
   projectMeta: ProjectMeta | undefined,
+  assetsTable: string,
+  keyPrefix: string | undefined,
 ) {
-  await supabase.from("project_assets").update({ status: "downloading" }).eq("id", row.id);
+  await supabase.from(assetsTable).update({ status: "downloading" }).eq("id", row.id);
 
   try {
     const fetchUrl = normalizeDownloadUrl(row.source_url);
@@ -227,6 +246,7 @@ async function downloadOne(
       sourceUrl: row.source_url,
       sourceHash: row.source_hash,
       extension,
+      keyPrefix,
     });
 
     const { bucket } = await uploadToS3({
@@ -237,7 +257,7 @@ async function downloadOne(
     });
 
     await supabase
-      .from("project_assets")
+      .from(assetsTable)
       .update({
         status: "stored",
         s3_bucket: bucket,
@@ -254,7 +274,7 @@ async function downloadOne(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await supabase
-      .from("project_assets")
+      .from(assetsTable)
       .update({ status: "failed", error: message })
       .eq("id", row.id);
     await logger.error(`asset ${row.id} failed`, { url: row.source_url, message });
@@ -281,8 +301,11 @@ export async function downloadPendingAssets(
     concurrency?: number;
     /** When true, failed rows are reset to pending and retried. */
     retryFailed?: boolean;
+    source?: AssetSourceConfig;
   } = {},
 ) {
+  const source = options.source ?? reellyAssetSource;
+  const table = source.assetsTable;
   const limit = pLimit(options.concurrency ?? 5);
   const PAGE_SIZE = 500;
   const projectIds =
@@ -291,7 +314,7 @@ export async function downloadPendingAssets(
   // 1. Revive rows stuck in "downloading" from a prior interrupted run.
   {
     let q = supabase
-      .from("project_assets")
+      .from(table)
       .update({ status: "pending" })
       .eq("status", "downloading");
     if (projectIds) q = q.in("project_id", projectIds);
@@ -302,7 +325,7 @@ export async function downloadPendingAssets(
   // 2. Optionally re-queue failed rows.
   if (options.retryFailed) {
     let q = supabase
-      .from("project_assets")
+      .from(table)
       .update({ status: "pending", error: null })
       .eq("status", "failed");
     if (projectIds) q = q.in("project_id", projectIds);
@@ -312,7 +335,7 @@ export async function downloadPendingAssets(
 
   // 3. Count total pending (just for a useful log line).
   let countQ = supabase
-    .from("project_assets")
+    .from(table)
     .select("id", { count: "exact", head: true })
     .eq("status", "pending");
   if (projectIds) countQ = countQ.in("project_id", projectIds);
@@ -326,7 +349,7 @@ export async function downloadPendingAssets(
   await logger.info(`downloading ${totalPending} assets`);
 
   // 4. Build the project → {name, developerName} lookup once.
-  const projectMeta = await loadProjectMetaMap(supabase, projectIds);
+  const projectMeta = await source.loadProjectMeta(supabase, projectIds);
   await logger.info(`project metadata cached (${projectMeta.size} projects)`);
 
   // 5. Page through pending rows. Because each downloaded row moves out of
@@ -339,7 +362,7 @@ export async function downloadPendingAssets(
 
   for (let i = 0; i < MAX_ITERATIONS; i++) {
     let pageQ = supabase
-      .from("project_assets")
+      .from(table)
       .select("id, project_id, kind, source_url, source_hash, status")
       .eq("status", "pending")
       .order("id", { ascending: true })
@@ -363,6 +386,8 @@ export async function downloadPendingAssets(
             logger,
             row as unknown as AssetRow,
             projectMeta.get((row as unknown as AssetRow).project_id),
+            table,
+            source.keyPrefix,
           ),
         ),
       ),
@@ -373,3 +398,8 @@ export async function downloadPendingAssets(
 
   return { attempted };
 }
+
+export const reellyAssetSource: AssetSourceConfig = {
+  assetsTable: "project_assets",
+  loadProjectMeta: loadProjectMetaMap,
+};

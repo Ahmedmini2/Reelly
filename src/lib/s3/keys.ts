@@ -44,6 +44,7 @@ export interface BuildKeyInput {
   sourceUrl: string;
   sourceHash: string; // sha256 hex of URL — provides collision safety
   extension: string; // ".jpg", ".pdf", ""
+  keyPrefix?: string; // e.g. "geniemap" — namespaces the object; omit for Reelly
 }
 
 /**
@@ -63,5 +64,6 @@ export function buildAssetKey(input: BuildKeyInput): string {
   const stem = stemFromUrl(input.sourceUrl) || input.sourceHash.slice(0, 12);
   const short = input.sourceHash.slice(0, 8);
   const filename = `${stem}-${short}${input.extension}`;
-  return `${developer}/${project}/${folder}/${filename}`;
+  const prefix = input.keyPrefix ? `${input.keyPrefix.replace(/\/$/, "")}/` : "";
+  return `${prefix}${developer}/${project}/${folder}/${filename}`;
 }
