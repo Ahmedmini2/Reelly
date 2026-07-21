@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/admin/page-header";
+import { GeniemapSyncButtons } from "@/components/geniemap/geniemap-sync-buttons";
 import { SyncAllButton } from "@/components/sync/sync-all-button";
 import { SyncPanel } from "@/components/sync/sync-panel";
 import { SyncRemainingAssetsButton } from "@/components/sync/sync-remaining-assets-button";
@@ -24,9 +25,14 @@ export default async function SyncPage() {
         title="Sync"
         description="Trigger a refresh from the Reelly source of record, or review the last twenty runs."
         actions={
-          <div className="flex flex-col items-stretch gap-2">
-            <SyncAllButton />
-            <SyncRemainingAssetsButton />
+          <div className="flex flex-wrap items-start gap-4">
+            <div className="flex flex-col items-stretch gap-2">
+              <SyncAllButton />
+              <SyncRemainingAssetsButton />
+            </div>
+            <div className="flex flex-col items-stretch gap-2 border-l border-border/60 pl-4">
+              <GeniemapSyncButtons />
+            </div>
           </div>
         }
       />
