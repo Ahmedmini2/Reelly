@@ -4,6 +4,8 @@ import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/s
 import { runAssetsSync } from "@/lib/sync/runAssetsSync";
 import { runDevelopersSync } from "@/lib/sync/runDevelopersSync";
 import { runProjectsSync } from "@/lib/sync/runProjectsSync";
+import { runGeniemapAssetsSync } from "@/lib/sync/geniemap/runGeniemapAssetsSync";
+import { runGeniemapSync } from "@/lib/sync/geniemap/runGeniemapSync";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -12,6 +14,7 @@ const bodySchema = z.object({
   projectIds: z.array(z.number()).optional(),
   kind: z.enum(["full", "developers", "assets", "assets_remaining"]).optional(),
   retryFailed: z.boolean().optional(),
+  source: z.enum(["reelly", "geniemap"]).optional(),
 });
 
 /**
@@ -20,13 +23,14 @@ const bodySchema = z.object({
  */
 async function findProjectsWithRemainingAssets(
   svc: ReturnType<typeof createSupabaseServiceClient>,
+  assetsTable = "project_assets",
 ): Promise<number[]> {
   const ids = new Set<number>();
   const PAGE = 1000;
   let from = 0;
   for (;;) {
     const { data, error } = await svc
-      .from("project_assets")
+      .from(assetsTable)
       .select("project_id")
       .in("status", ["pending", "failed"])
       .order("project_id", { ascending: true })
@@ -67,6 +71,49 @@ export async function POST(req: Request) {
   }
 
   try {
+    if (body.source === "geniemap") {
+      switch (body.kind) {
+        case "assets": {
+          const result = await runGeniemapAssetsSync({
+            triggeredBy: user.id,
+            projectIds: body.projectIds,
+            retryFailed: body.retryFailed ?? true,
+          });
+          return NextResponse.json(result);
+        }
+        case "assets_remaining": {
+          const remainingIds =
+            body.projectIds && body.projectIds.length > 0
+              ? body.projectIds
+              : await findProjectsWithRemainingAssets(svc, "geniemap_project_assets");
+          if (remainingIds.length === 0) {
+            return NextResponse.json({
+              runId: null,
+              attempted: 0,
+              stored: 0,
+              stillFailed: 0,
+              errors: 0,
+              message: "All GenieMap assets are already mirrored — nothing to do.",
+            });
+          }
+          const result = await runGeniemapAssetsSync({
+            triggeredBy: user.id,
+            projectIds: remainingIds,
+            retryFailed: body.retryFailed ?? true,
+          });
+          return NextResponse.json({ ...result, projectsTouched: remainingIds.length });
+        }
+        default: {
+          // "full" or targeted projectIds
+          const result = await runGeniemapSync({
+            projectIds: body.projectIds,
+            triggeredBy: user.id,
+          });
+          return NextResponse.json(result);
+        }
+      }
+    }
+
     switch (body.kind) {
       case "developers": {
         const result = await runDevelopersSync({ triggeredBy: user.id });
