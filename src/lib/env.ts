@@ -10,6 +10,10 @@ export const env = {
   REELLY_API_BASE: () =>
     process.env.REELLY_API_BASE ?? "https://api-reelly.up.railway.app/api/v2/clients",
 
+  GENI_MAP_API_KEY: () => required("GENI_MAP_API_KEY", process.env.GENI_MAP_API_KEY),
+  GENIEMAP_API_BASE: () =>
+    process.env.GENIEMAP_API_BASE ?? "https://api.geniemap.net/v1",
+
   SUPABASE_URL: () =>
     required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL),
   SUPABASE_ANON_KEY: () =>
