@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, Home, RefreshCw, Shield, Users, type LucideIcon } from "lucide-react";
+import { Building2, Home, Map, RefreshCw, Shield, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type IconKey = "home" | "building" | "users" | "refresh" | "shield";
+type IconKey = "home" | "building" | "users" | "refresh" | "shield" | "map";
 
 const icons: Record<IconKey, LucideIcon> = {
   home: Home,
@@ -13,6 +13,7 @@ const icons: Record<IconKey, LucideIcon> = {
   users: Users,
   refresh: RefreshCw,
   shield: Shield,
+  map: Map,
 };
 
 interface NavItem {

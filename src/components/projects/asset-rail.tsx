@@ -10,20 +10,28 @@ interface Asset {
   mime_type: string | null;
 }
 
-export function AssetRail({ assets, limit = 9 }: { assets: Asset[]; limit?: number }) {
+export function AssetRail({
+  assets,
+  limit = 9,
+  presignBase = "/api/assets",
+}: {
+  assets: Asset[];
+  limit?: number;
+  presignBase?: string;
+}) {
   if (assets.length === 0) {
     return <p className="text-sm text-muted-foreground">No images yet.</p>;
   }
   return (
     <div className="grid grid-cols-3 gap-2">
       {assets.slice(0, limit).map((a) => (
-        <RailThumb key={a.id} asset={a} />
+        <RailThumb key={a.id} asset={a} presignBase={presignBase} />
       ))}
     </div>
   );
 }
 
-function RailThumb({ asset }: { asset: Asset }) {
+function RailThumb({ asset, presignBase }: { asset: Asset; presignBase: string }) {
   const [url, setUrl] = useState<string | null>(asset.s3_url);
   const [errorState, setErrorState] = useState<string | null>(null);
 
@@ -31,7 +39,7 @@ function RailThumb({ asset }: { asset: Asset }) {
     if (url || errorState || !asset.s3_key || asset.status !== "stored") return;
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/assets/${asset.id}/presign`);
+      const res = await fetch(`${presignBase}/${asset.id}/presign`);
       if (cancelled) return;
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));

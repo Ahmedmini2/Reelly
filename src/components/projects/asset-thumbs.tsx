@@ -16,20 +16,28 @@ interface Asset {
  * Thumbnail grid for project assets. When s3_url is null (private bucket),
  * we lazily presign on mount so the images still render.
  */
-export function AssetThumbs({ assets, empty }: { assets: Asset[]; empty: string }) {
+export function AssetThumbs({
+  assets,
+  empty,
+  presignBase = "/api/assets",
+}: {
+  assets: Asset[];
+  empty: string;
+  presignBase?: string;
+}) {
   if (assets.length === 0) {
     return <p className="text-sm text-muted-foreground">{empty}</p>;
   }
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
       {assets.map((a) => (
-        <Thumb key={a.id} asset={a} />
+        <Thumb key={a.id} asset={a} presignBase={presignBase} />
       ))}
     </div>
   );
 }
 
-function Thumb({ asset }: { asset: Asset }) {
+function Thumb({ asset, presignBase }: { asset: Asset; presignBase: string }) {
   const [url, setUrl] = useState<string | null>(asset.s3_url);
   const [errorState, setErrorState] = useState<string | null>(null);
 
@@ -37,7 +45,7 @@ function Thumb({ asset }: { asset: Asset }) {
     if (url || errorState || !asset.s3_key || asset.status !== "stored") return;
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/assets/${asset.id}/presign`);
+      const res = await fetch(`${presignBase}/${asset.id}/presign`);
       if (cancelled) return;
       if (!res.ok) {
         // Don't keep retrying — surface the row's true state.

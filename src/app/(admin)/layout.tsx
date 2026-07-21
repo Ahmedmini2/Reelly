@@ -14,9 +14,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { user, role, profile, ask_alpha_access: askAlphaAccess } = await requireMember();
   const avatarUrl = await presignAvatar(profile.avatar_key);
 
-  const nav: Array<{ href: string; label: string; icon: "home" | "building" | "users" | "refresh" | "shield" }> = [
+  const nav: Array<{ href: string; label: string; icon: "home" | "building" | "users" | "refresh" | "shield" | "map" }> = [
     { href: "/dashboard", label: "Dashboard", icon: "home" },
     { href: "/projects", label: "Projects", icon: "building" },
+    { href: "/geniemap", label: "GenieMap", icon: "map" },
     { href: "/developers", label: "Developers", icon: "users" },
   ];
   if (role === "admin") {
